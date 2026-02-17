@@ -1,5 +1,8 @@
 declare var Chart: any;
 
+// creating interface to store data.
+
+// interface to store surevy>>questions object
 interface question{
     id : string;
     text : string;
@@ -7,6 +10,7 @@ interface question{
     scale_max : number;
 }
 
+//interface to store responses object
 interface resp{
     name: string;
     email: string;
@@ -18,11 +22,14 @@ interface resp{
     response: quesRep[];
 }
 
+// interface to store responses object >> response object
 interface quesRep{
     id: string;
     rating: number;
 }
 
+
+// interface to store survey object
 interface serv{
     survey_name : string;
     open_date : string;
@@ -30,6 +37,7 @@ interface serv{
     questions : question[];
 }
 
+//final interface of data
 interface jsonDatafetched{
     company_name : string;
     survey : serv;
@@ -38,6 +46,7 @@ interface jsonDatafetched{
     responses : resp[];
 }
 
+//function to fetch the data from json file.
 async function fetchData(url : string): Promise <jsonDatafetched> {
     const response=await fetch(url);
     
@@ -46,18 +55,25 @@ async function fetchData(url : string): Promise <jsonDatafetched> {
     }
     
     const data= await response.json();
+
+    // return the data in the data_new.json file
     return data as jsonDatafetched;
-    
     
 }
 
+
+//initialize global variables for future use.
 var companyName : string = "";
 var dataFiltered : resp[]=[];
 var filters : (string | number | quesRep[])[]=[];
 
+
+//function to create table headers for table in dashboard
 async function makeTableHeader (jsonData : jsonDatafetched){
     let tableHeader = document.getElementById('table-header');
     let totalQues=jsonData["survey"]["questions"].length;
+
+    // creating each column headers based on the data
 
     let name=document.createElement('div');
     name.classList.add('header-name');
@@ -87,6 +103,7 @@ async function makeTableHeader (jsonData : jsonDatafetched){
     date.classList.add('header-cell');
     tableHeader?.appendChild(date);
 
+    // created loop to add questions column
     for (var i=0;i<totalQues;i++){
         let ques=document.createElement('div');
         ques.classList.add('header-ques');
@@ -103,6 +120,7 @@ async function makeTableHeader (jsonData : jsonDatafetched){
     tableHeader?.appendChild(avg);
 }
 
+// created function that calls functions that are needed to be updated once when page loads
 async function filterOnce() {
     const jsonData : jsonDatafetched = await fetchData('data_new.json');
     await makeTableHeader(jsonData);
@@ -113,6 +131,7 @@ async function filterOnce() {
 
 filterOnce();
 
+// Function to find all the unique values in filter div
 async function createFilter(jsonData:jsonDatafetched) {
     let filterParam : string = jsonData["filter"];
     let paramData : resp[] = jsonData["responses"];
@@ -120,9 +139,12 @@ async function createFilter(jsonData:jsonDatafetched) {
     paramValues = paramData.map(item => item[filterParam as keyof resp]);
     const setFilter = new Set(paramValues);
     const filterArr = [...setFilter];
+    // call function to create checkbox and listners for each checkbox in filter
     await createListner(filterArr);
 }
 
+
+// function to create checkbox and  event listner for each checkbox in filter div
 async function createListner(filterArr: (string | number | quesRep[])[]) {
     let filter = document.getElementById('filter');
     filterArr.sort();
@@ -143,7 +165,7 @@ async function createListner(filterArr: (string | number | quesRep[])[]) {
         label.appendChild(document.createTextNode(`${val}`));
         parent.appendChild(label);
         filter?.appendChild(parent);
-
+        // creating eventlistner for the filter checkbox added
         filterVal.addEventListener('change',()=>{
             if (filters?.includes(val)){
                 filters=filters?.filter(item=>item!=val);
@@ -158,6 +180,7 @@ async function createListner(filterArr: (string | number | quesRep[])[]) {
 }
 
 
+// function to update the survey name based on data_new.json
 async function updateSurveyName(jsonData : jsonDatafetched){
     const appTitle=document.getElementById('app-title');
     if (appTitle==null || appTitle==undefined){
@@ -166,6 +189,8 @@ async function updateSurveyName(jsonData : jsonDatafetched){
     appTitle.innerText="SURVEY ANALYZER | "+jsonData["survey"]["survey_name"];
 }
 
+
+// funciton to filter data based on the filter selected/remove by user
 async function filterData() {
     const jsonData = await fetchData('data_new.json');
 
@@ -187,11 +212,14 @@ async function filterData() {
         }
     }
 
+    // call function to update the values in dashboard based on new filter selected values
     await update(jsonData);
 }
 
 filterData();
 
+
+// function to update global values in dashboard that do not need recalculation if filter changes
 async function updateGlobal(jsonData:jsonDatafetched) {
     companyName=jsonData["company_name"];
     const company=document.getElementById('company-name');
@@ -219,11 +247,14 @@ async function updateGlobal(jsonData:jsonDatafetched) {
     }
     surveyNameDiv.innerText=nameSurvey;
     
+    // seperate functions to calculate and update ratings
     await updateRatings(jsonData);
     await updateQuesRatings(jsonData);
 
 }
 
+
+// Update the data in ratings KPI and create chart
 async function updateRatings(jsonData:jsonDatafetched) {
     let data : resp[] =jsonData["responses"];
     
@@ -319,10 +350,13 @@ async function updateRatings(jsonData:jsonDatafetched) {
     
 }
 
+
+// function that calls updateTable to update the table values whenever there is change in filter
 async function update(jsonData:jsonDatafetched) {
     await updateTable(jsonData);
 }
 
+// funciton to update the questions rating
 async function updateQuesRatings(jsonData:jsonDatafetched) {
     let totalQues=jsonData["survey"]["questions"].length;
     const  answer=document.getElementById('answers');
@@ -351,6 +385,8 @@ async function updateQuesRatings(jsonData:jsonDatafetched) {
     }
 }
 
+
+// function to update the table rows
 async function updateTable(jsonData:jsonDatafetched) {
     let table=document.getElementById("data-table");
     let fullData=jsonData["responses"];
